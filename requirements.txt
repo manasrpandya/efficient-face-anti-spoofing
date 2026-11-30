@@ -1,0 +1,13 @@
+# Tested on Colab (Python 3.13, torch 2.14.1+cu130, torchvision 0.29.1+cu130)
+torch>=2.4
+torchvision>=0.19
+numpy
+pandas
+pyarrow
+pillow
+scikit-learn
+matplotlib
+pyyaml
+huggingface_hub
+torch-pruning>=1.6   # structured pruning (Baseline B)
+matplotlib

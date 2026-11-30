@@ -1,0 +1,15 @@
+# Baseline D - src/c2.py exp_coreset_select / exp_coreset_train
+ratios: [0.10, 0.30, 0.50]
+rounding: "n = round(ratio * 136603); n_spoof = round(ratio * 91748); n_live = n - n_spoof (class proportions preserved)"
+feature_encoder: "frozen ImageNet-1k MobileNetV3-Small (torchvision IMAGENET1K_V1), 576-d pooled features, L2-normalised; computed on D_train images only; Baseline A NOT used"
+methods:
+  kcenter: "exact greedy farthest-first (Gonzalez) K-center per class on GPU, O(N*d) memory (no NxN matrix), seed 42 first centre; nested prefixes give the 10/30/50 % sets"
+  random: "class-stratified uniform sampling, seed 42"
+training:
+  init: "fresh torchvision IMAGENET1K_V1 + Linear(1024,1) head (seed 42), never Baseline A weights"
+  epochs: 20          # epoch-matched with Baseline A -> proportionally fewer optimizer steps
+  optimizer: {name: AdamW, lr: 2.0e-3, weight_decay: 0.01, warmup_steps: "round(300*ratio) (min 10) - scaled with the number of steps", schedule: cosine per step}
+  batch_size: 256
+  pos_weight: "n_live/n_spoof of the subset"
+  selection: lowest D_val ACER; threshold on D_val; D_test once
+partitions: "D_train rows only (asserted against the Checkpoint-1 manifest)"

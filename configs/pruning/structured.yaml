@@ -1,0 +1,9 @@
+# Baseline B - structured (channel) pruning, dependency-aware (torch-pruning 1.6.0), src/c2.py exp_prune_s
+source_checkpoint: checkpoints/best_fp32.pth
+targets: [0.50, 0.75]                      # 0.90 NOT run (time)
+importance: L2 norm of the channel weights (MagnitudeImportance p=2), no data needed
+ignored_layers: [classifier[3]]                # final 1-logit Linear keeps its output
+handled_by_library: depthwise/group convs, squeeze-excite branches and residual connections (coupled channels pruned together)
+finetune: {data: D_train, epochs: 3, optimizer: AdamW, lr: 1.0e-3, weight_decay: 0.01, warmup_steps: 50, schedule: cosine per step, batch_size: 256}
+artifact: whole pickled nn.Module (architecture + weights) so the smaller architecture is preserved with its weights; state_dict.pth also saved
+seed: 42

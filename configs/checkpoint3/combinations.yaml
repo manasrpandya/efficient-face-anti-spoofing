@@ -1,0 +1,26 @@
+# Checkpoint 3 settings actually used by src/c3.py (frozen in docs/experiment_protocol_checkpoint3.md before the first run)
+seed: 42
+fine_tune_seeds_for_paired_HI: [42, 43]   # 44 was started but not completed (VM reclaimed)     # only fine-tuning randomness; start models are the single Checkpoint-2 runs
+partitions: {train: 136603, val: 16712, test: 16921}
+E:  # pruning + quantization
+  source: Checkpoint-2 B_unstructured_{50,75,90} (A -> global-L1 prune -> 3 epochs on D_train)
+  fp16: model.half()
+  int8: {ptq_calibration_images: 1024, qat_epochs: 2, qat_lr: 2.0e-4, masks_reapplied_in_qat: true, backend: x86, framework: torch.ao FX graph mode}
+F_H:  # pruning + coreset (F, FP32) and its FP16 cast (H)
+  start_models: Checkpoint-2 D_kcenter_{10,30,50} (ImageNet init, coreset only)
+  coreset_ratios: [10, 30, 50]
+  pruning: {type: unstructured global L1 magnitude, targets: [50, 75], min_keep_per_layer: 0.02, excluded: [stem conv, final 1-logit Linear]}
+  fine_tune: {epochs: 5, lr: 5.0e-4, weight_decay: 0.01, batch: 256, warmup_steps: 20, schedule: cosine, optimizer: AdamW, loss: weighted BCE (class-ratio pos_weight of the coreset), data: the same coreset rows only}
+  final_precision: fp16
+G:  # quantization + coreset
+  start_models: Checkpoint-2 D_kcenter_{10,30,50}
+  fp16: model.half()
+  int8_ptq: {calibration_images: 1024 (from the coreset), backend: x86}
+  int8_qat: {epochs: 2, lr: 2.0e-4, data: the coreset}
+I:  # compression-sensitivity-weighted coreset learning
+  same_as_H_except: loss weights
+  compression_for_scoring: prune(target sparsity, one-shot, no fine-tune) then FP16 cast
+  sensitivity: Delta_i = max(0, BCE_compressed(i) - BCE_reference(i))   # per-example, coreset rows, clean images
+  weights: {alpha: 2.0, per_class_q95_clip: true, per_class_mean_normalised_to_1: true}
+  controls: {I_shuf: weights permuted within class, alpha_sensitivity_on_validation: [0.5, 1, 4]}
+constraint: {val_acer_max: 0.015, val_auc_min: 0.998, val_apcer_max: 0.02}

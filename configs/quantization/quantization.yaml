@@ -1,0 +1,13 @@
+# Baseline C - src/c2.py exp_fp16 / exp_ptq / exp_qat. Source: Baseline A (no other model).
+fp16: {method: "model.half() cast (weights, BN buffers, activations FP16; sigmoid in FP32); no retraining; GPU", note: "not PTQ/QAT in the integer sense"}
+int8_ptq:
+  framework: PyTorch FX graph mode (torch.ao.quantization), backend x86 (fbgemm/onednn kernels), CPU
+  scheme: "static; weights qint8, activations quint8, default x86 qconfig mapping"
+  calibration: {source: D_train only, n: 1024, sampling: random seed 42, batch: 64}
+int8_qat:
+  framework: same backend/qconfig as PTQ (get_default_qat_qconfig_mapping x86); fake quantization + straight-through estimator
+  start: Baseline A weights
+  finetune: {data: D_train, epochs: 2, optimizer: AdamW, lr: 2.0e-4, weight_decay: 0.01, warmup_steps: 50, batch_size: 256, observers_and_bn_frozen_after_epoch: 1}
+  selection: each epoch converted to a real INT8 model and evaluated on D_val; best epoch kept
+int4: "not attempted - no INT4 convolution kernels in the available PyTorch CPU/CUDA runtime (fake-quant INT4 would be simulation only)"
+seed: 42

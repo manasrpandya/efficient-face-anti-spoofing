@@ -1,0 +1,9 @@
+# Baseline B - unstructured magnitude pruning (src/c2.py exp_prune_u). Each target starts from a fresh copy of Baseline A (never cumulative).
+source_checkpoint: checkpoints/best_fp32.pth   # sha256 08bc5dad...92e567, unchanged
+targets: [0.50, 0.75, 0.90]                    # fraction of ELIGIBLE weights set to zero
+eligible: "Conv2d/Linear weights except the RGB stem conv and the final 1-logit Linear; BatchNorm params and biases are NOT eligible"
+ranking: global L1 magnitude over all eligible weights (single threshold)
+layer_safeguard: "keep >= 2% of every layer's weights (top-magnitude)"
+finetune: {data: D_train (136,603 images), epochs: 3, optimizer: AdamW, lr: 5.0e-4, weight_decay: 0.01, warmup_steps: 50, schedule: cosine per step, batch_size: 256, augmentation: same as Baseline A, masks_reapplied_after_every_step: true}
+selection: lowest D_val ACER over epochs (threshold swept on D_val); D_test evaluated once for the selected epoch
+seed: 42

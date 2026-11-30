@@ -1,0 +1,24 @@
+# FP32 baseline: MobileNetV3-Small (ImageNet init) on nguyenkhoa/antispoofing-1, cropped_image @128x128
+seed: 42
+cache_dir: /content/cache
+out_dir: /content/runs/baseline
+res: 128                 # must match the cache built by `data.py prepare --res`
+val_frac: 0.10           # fraction of TRAIN-partition subjects held out for validation (subject-disjoint)
+test_frac: 0.10          # fraction of TRAIN-partition subjects held out as subject-disjoint test (never used in training/selection)
+train_subset: null       # null = all kept training images; int = seeded random subset (smoke tests only)
+model:
+  pretrained: true       # ImageNet-1k init (torchvision IMAGENET1K_V1); NOT a face-anti-spoofing checkpoint
+  dropout: 0.2
+optim:
+  name: adamw
+  lr: 0.002
+  weight_decay: 0.01
+  warmup_steps: 300
+epochs: 20
+batch_size: 256
+eval_batch_size: 1024
+class_weighting: pos_weight   # BCEWithLogitsLoss(pos_weight = n_live / n_spoof)  (spoof is the positive class)
+augment: true
+deterministic: true
+max_steps_per_epoch: null     # smoke tests only
+selection_metric: val_acer    # lowest validation ACER (threshold swept on validation); tie-break: val loss
